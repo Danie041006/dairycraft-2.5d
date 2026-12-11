@@ -29,3 +29,13 @@ export function hex(color) {
 export function colorEstado(estado) {
   return COLORES_ESTADO[estado] ?? PALETA.metal;
 }
+
+const LIQUIDOS = {
+  Enfriando: PALETA.frio,
+  Lavado_CIP: PALETA.mantenimiento,
+  Fallo: PALETA.fallo
+};
+
+export function colorLiquidoTanque(estado) {
+  return LIQUIDOS[estado] ?? PALETA.leche;
+}

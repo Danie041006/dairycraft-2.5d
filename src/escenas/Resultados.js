@@ -1,5 +1,8 @@
 import { PALETA, hex } from '../arte/paleta.js';
-import { texto, boton, panel, separar, formatoTiempo, FUENTE, MONO } from './estilos.js';
+import { texto, boton, chip, panel, separar, formatoTiempo, FUENTE_TECNICA, MONO } from './estilos.js';
+import { configurarCamara } from './camara.js';
+import { DEMANDA } from '../juego/demandaLeche.js';
+import { abrirMineriaTurno } from './mineriaTurno.js';
 
 export class Resultados extends Phaser.Scene {
   constructor() {
@@ -13,8 +16,11 @@ export class Resultados extends Phaser.Scene {
   }
 
   create() {
+    configurarCamara(this);
+    this.scene.bringToTop('Resultados');
     this.scene.stop('HUDMaquina');
     this.scene.stop('Inspector');
+    this.scene.stop('VistaPetri');
     if (this.scene.isActive('HUDJuego')) {
       this.scene.setVisible(false, 'HUDJuego');
       this.scene.pause('HUDJuego');
@@ -27,10 +33,26 @@ export class Resultados extends Phaser.Scene {
     const exito = this.datos.exito;
     const colorTitulo = deadlock ? PALETA.fallo : exito ? PALETA.operacion : PALETA.espera;
 
-    texto(this, 110, 48, deadlock ? 'GAME OVER POR INTERBLOQUEO' : exito ? 'TURNO COMPLETADO · VICTORIA' : 'TURNO COMPLETADO', {
+    this.add.rectangle(110, 55, 3, 10, PALETA.acento).setOrigin(0);
+    texto(this, 121, 48, deadlock ? 'GAME OVER POR INTERBLOQUEO' : exito ? 'TURNO COMPLETADO · VICTORIA' : 'TURNO COMPLETADO', {
+      fontFamily: FUENTE_TECNICA,
       fontSize: '24px',
       color: hex(colorTitulo),
-      fontStyle: 'bold'
+      fontStyle: 'bold',
+      letterSpacing: 2
+    });
+    if (this.sim.demanda) {
+      boton(this, 785, 61, 130, 30, 'Ver demanda', () => {
+        this.scene.launch('PanelMarkov', { simulador: this.sim, escenas: ['Resultados'], resultado: true });
+      }, { color: 0x403166, borde: PALETA.demanda[2], fontSize: '13px' });
+    }
+    const abrirMineria = () => abrirMineriaTurno(this.datos.traza);
+    boton(this, this.sim.demanda ? 645 : 785, 61, 138, 30, 'Minería del turno', abrirMineria, {
+      color: 0x624329, borde: PALETA.acento, fontSize: '13px'
+    });
+    this.input.keyboard?.on('keydown-N', (evento) => {
+      if (evento.repeat || evento.altKey || evento.ctrlKey || evento.metaKey || this.scene.isActive('VistaPetri')) return;
+      abrirMineria();
     });
     texto(this, 110, 80, deadlock
       ? 'El marcado actual no habilita ninguna transición: espera circular entre vapor, frío y cuarto frío.'
@@ -42,8 +64,15 @@ export class Resultados extends Phaser.Scene {
       wordWrap: { width: 740 }
     });
 
+    const regla = this.add.graphics();
+    regla.lineStyle(1, PALETA.metal, 0.32);
+    regla.lineBetween(110, 97, 849, 97);
+    regla.lineBetween(444, 110, 444, 328);
+    regla.fillStyle(PALETA.acento, 0.85);
+    regla.fillRect(110, 96, 30, 2);
+
     // Bloque izquierdo: puntaje y estadísticas
-    texto(this, 110, 110, 'PUNTAJE', { fontSize: '10px', color: hex(PALETA.textoSuave) });
+    chip(this, 110, 110, 'PUNTAJE', { fontSize: '9px', color: PALETA.textoSuave });
     texto(this, 110, 124, separar(this.resumen.puntuacion), {
       fontSize: '34px',
       color: hex(PALETA.acento),
@@ -66,7 +95,7 @@ export class Resultados extends Phaser.Scene {
     });
 
     // Bloque derecho: logros
-    texto(this, 470, 110, 'LOGROS', { fontSize: '10px', color: hex(PALETA.textoSuave) });
+    chip(this, 470, 110, 'LOGROS', { fontSize: '9px', color: PALETA.textoSuave });
     this.resumen.logros.forEach((l, i) => {
       const y = 128 + i * 33;
       texto(this, 470, y, l.ganado ? '✓' : '○', {
@@ -84,6 +113,12 @@ export class Resultados extends Phaser.Scene {
         wordWrap: { width: 330 }
       });
     });
+    if (this.sim.demanda) {
+      const { estado, pasos } = this.sim.demanda;
+      texto(this, 470, 324, `Demanda final: ${DEMANDA.estados[estado]} · ${pasos.length} pasos registrados`, {
+        color: hex(PALETA.demanda[estado]), fontSize: '10px'
+      });
+    }
 
     // Bloque inferior: deadlock o resumen
     if (deadlock) {
@@ -91,14 +126,14 @@ export class Resultados extends Phaser.Scene {
       const marcado = Object.entries(obj)
         .map(([k, v]) => `${k}=${v}`)
         .join(' · ');
-      texto(this, 110, 340, 'Marcado muerto', { fontSize: '10px', color: hex(PALETA.fallo) });
+      chip(this, 110, 340, 'Marcado muerto', { fontSize: '9px', color: PALETA.fallo });
       texto(this, 110, 354, `[${marcado}]`, {
         fontSize: '8px',
         color: hex(PALETA.texto),
         fontFamily: MONO,
         wordWrap: { width: 740 }
       });
-      texto(this, 110, 378, 'Secuencia de disparos', { fontSize: '10px', color: hex(PALETA.acento) });
+      chip(this, 110, 378, 'Secuencia de disparos', { fontSize: '9px', color: PALETA.acento });
       texto(this, 110, 392, `últimos ${Math.min(12, (this.datos.secuencia ?? []).length)}: ${(this.datos.secuencia ?? []).slice(-12).join(' → ') || '—'}`, {
         fontSize: '8px',
         color: hex(PALETA.textoSuave),
@@ -111,7 +146,7 @@ export class Resultados extends Phaser.Scene {
         wordWrap: { width: 740 }
       });
     } else {
-      texto(this, 110, 340, 'Conformidad con el modelo', { fontSize: '10px', color: hex(PALETA.acento) });
+      chip(this, 110, 340, 'Conformidad con el modelo', { fontSize: '9px', color: PALETA.acento });
       texto(this, 110, 356, `Cada lote salió por δ y por el disparo de una transición. El monitor Cupo_frio quedó ${this.resumen.monitorActivo ? 'activo' : 'inactivo'}; el radar cerró en ${this.resumen.radar?.color ?? '—'}.`, {
         fontSize: '9px',
         color: hex(PALETA.textoSuave),
@@ -128,21 +163,34 @@ export class Resultados extends Phaser.Scene {
     }
 
     // Botones
-    boton(this, 200, 478, 180, 34, 'Jugar otro turno', () => this.otroTurno(), {
+    const reintento = deadlock && this.datos.puntoSeguro;
+    boton(this, reintento ? 180 : 190, 478, 138, 34, 'Jugar otro turno', () => this.otroTurno(), {
       color: PALETA.operacion,
       hover: 0x38b86c,
       fontSize: '11px',
       textoColor: PALETA.leche
     });
-    if (deadlock && this.datos.puntoSeguro) {
-      boton(this, 420, 478, 220, 34, 'Reintentar desde el último verde', () => this.reintentarSeguro(), {
+    if (reintento) {
+      boton(this, 334, 478, 158, 34, 'Reintentar desde el verde', () => this.reintentarSeguro(), {
         color: PALETA.mantenimiento,
         hover: 0x4f92ea,
         fontSize: '10px',
         textoColor: PALETA.leche
       });
     }
-    boton(this, 680, 478, 140, 34, 'Volver al título', () => this.volverTitulo(), {
+    boton(this, reintento ? 492 : 394, 478, 144, 34, 'Autopsia del turno', () => {
+      this.scene.launch('Autopsia', { simulador: this.sim, traza: this.datos.traza });
+      this.scene.bringToTop('Autopsia');
+    }, { color: 0x286273, borde: PALETA.frio, fontSize: '12px' });
+    boton(this, reintento ? 640 : 582, 478, 132, 34, 'Ver red de Petri', () => {
+      this.scene.launch('VistaPetri', { simulador: this.sim });
+      this.scene.bringToTop('VistaPetri');
+    }, {
+      color: PALETA.panelBorde,
+      hover: PALETA.metalOscuro,
+      fontSize: '11px'
+    });
+    boton(this, 779, 478, 132, 34, 'Volver al título', () => this.volverTitulo(), {
       color: PALETA.metalOscuro,
       hover: PALETA.panelBorde,
       fontSize: '10px'
@@ -154,7 +202,7 @@ export class Resultados extends Phaser.Scene {
     this.scene.stop('Inspector');
     this.scene.stop('HUDJuego');
     const planta = this.scene.get('Planta');
-    planta.scene.restart();
+    planta.scene.restart({ modoMarkov: Boolean(this.sim.demanda) });
     this.scene.stop();
   }
 

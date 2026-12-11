@@ -1,6 +1,7 @@
 import { PALETA, hex } from '../arte/paleta.js';
 import { explorar, grafoAlcanzabilidad } from '../sed/cobertura.js';
-import { texto, boton, panel, FUENTE, MONO } from './estilos.js';
+import { texto, boton, chip, panel, puntosBisel, FUENTE_TECNICA, MONO } from './estilos.js';
+import { configurarCamara } from './camara.js';
 
 const ABREV = ['Leche', 'Tanque', 'Vapor', 'Frio', 'LoteP', 'LoteE', 'Cuarto', 'EmbL', 'EmbP', 'Bot', 'Cupo'];
 
@@ -18,18 +19,20 @@ export class Inspector extends Phaser.Scene {
   }
 
   create() {
+    configurarCamara(this);
+    this.scene.bringToTop('Inspector');
     this.add.rectangle(0, 0, 960, 540, 0x000000, 0.42).setOrigin(0).setInteractive();
     panel(this, 24, 16, 912, 508);
 
-    texto(this, 44, 28, 'INSPECTOR DE LA RED DE PETRI', {
+    this.add.rectangle(44, 33, 3, 10, PALETA.acento).setOrigin(0);
+    texto(this, 55, 28, 'INSPECTOR DE LA RED DE PETRI', {
+      fontFamily: FUENTE_TECNICA,
       fontSize: '18px',
       color: hex(PALETA.leche),
-      fontStyle: 'bold'
+      fontStyle: 'bold',
+      letterSpacing: 2
     });
-    texto(this, 44, 50, 'Ecuación de estado: M_k = M_{k−1} + A^T · u_k   ·   Pre/Post de |T| × |P|   ·   A = Post − Pre', {
-      fontSize: '10px',
-      color: hex(PALETA.textoSuave)
-    });
+    chip(this, 44, 52, 'Ecuación de estado: M_k = M_{k−1} + A^T · u_k   ·   Pre/Post de |T| × |P|   ·   A = Post − Pre');
     boton(this, 910, 38, 26, 26, '×', () => this.cerrar(), {
       color: PALETA.metalOscuro,
       hover: PALETA.fallo,
@@ -126,7 +129,7 @@ export class Inspector extends Phaser.Scene {
 
     const g = this.guardar(this.add.graphics());
     g.fillStyle(PALETA.metalOscuro, 1);
-    g.fillRoundedRect(x0, y0 - 20, anchoFila + anchoCol * 11, 18, 4);
+    g.fillPoints(puntosBisel(x0, y0 - 20, anchoFila + anchoCol * 11, 18, 4), true);
     for (let p = 0; p < 11; p++) {
       this.guardar(texto(this, x0 + anchoFila + p * anchoCol + anchoCol / 2, y0 - 16, ABREV[p], {
         fontSize: '8px',
@@ -199,10 +202,12 @@ export class Inspector extends Phaser.Scene {
       }));
     }
 
-    this.guardar(texto(this, x0, yU + 44, 'Probar disparo (sin aplicarlo):', {
+    const c = chip(this, x0, yU + 40, 'Probar disparo (sin aplicarlo):', {
       fontSize: '9px',
-      color: hex(PALETA.acento)
-    }));
+      color: PALETA.acento
+    });
+    this.guardar(c.g);
+    this.guardar(c.t);
     red.transiciones.forEach((t, i) => {
       const b = boton(this, x0 + 70 + i * 128, yU + 68, 120, 24, t.id.replace('t_', ''), () => this.probar(t.id), {
         color: red.habilitada(t.id) ? PALETA.panelBorde : PALETA.metalOscuro,
@@ -222,6 +227,7 @@ export class Inspector extends Phaser.Scene {
     this.guardar(texto(this, x0, yU + 124, `Habilitadas: ${red.habilitadas().join(', ') || 'ninguna'}   ·   Conflictos: ${conflictos.length ? conflictos.map((c) => `${c.a} vs ${c.b} por ${c.lugar}`).join(' · ') : 'ninguno'}`, {
       fontSize: '8px',
       color: hex(PALETA.textoSuave),
+      fontFamily: MONO,
       wordWrap: { width: 840 }
     }));
   }
@@ -248,6 +254,7 @@ export class Inspector extends Phaser.Scene {
     this.guardar(texto(this, x0, y0, `Marcados alcanzables desde M0: ${grafo.total}${grafo.completo ? '' : ' (truncado)'}  ·  muertos: ${grafo.muertos.length}  ·  red acotada: sin ω  ·  explorados desde M actual (4 niveles): ${radio.nodos.length}`, {
       fontSize: '9px',
       color: hex(PALETA.texto),
+      fontFamily: MONO,
       wordWrap: { width: 860 }
     }));
     this.guardar(texto(this, x0, y0 + 20, `M0 actual = [${red.M.join(', ')}]   ·   monitor Cupo_frio: ${red.monitorActivo ? 'ON (146 marcados, 0 muertos)' : 'OFF (160 marcados, 1 muerto)'}`, {
@@ -299,10 +306,12 @@ export class Inspector extends Phaser.Scene {
       fontFamily: MONO,
       wordWrap: { width: 860 }
     }));
-    this.guardar(texto(this, x0, y0 + 330, 'Verde: marcado actual · rojo: marcado muerto · el inspector usa la red con el monitor activo o desactivado según el juego.', {
+    const c = chip(this, x0, y0 + 330, 'Verde: marcado actual · rojo: marcado muerto · el inspector usa la red con el monitor activo o desactivado según el juego.', {
       fontSize: '8px',
-      color: hex(PALETA.textoSuave)
-    }));
+      color: PALETA.textoSuave
+    });
+    this.guardar(c.g);
+    this.guardar(c.t);
   }
 
   cerrar() {

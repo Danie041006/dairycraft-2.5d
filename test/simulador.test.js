@@ -2,6 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Simulador } from '../src/juego/simulador.js';
 
+test('el nivel de llenado sigue al reloj de simulación y se detiene en pausa', () => {
+  const sim = new Simulador();
+  const nivel = () => sim.resumen().tanques[0].nivel;
+  assert.equal(nivel(), 0);
+  sim.solicitarEvento('T1', 'abrir_valvula');
+  assert.equal(sim.log.at(-1).niveles[0], 0);
+  sim.actualizar(1.25);
+  assert.equal(nivel(), 0.5);
+  sim.pausar();
+  sim.actualizar(2);
+  assert.equal(nivel(), 0.5);
+  sim.pausar();
+  sim.actualizar(2);
+  assert.equal(nivel(), 1);
+});
+
 test('flujo normal: llenar, pasteurizar, enfriar y descargar', () => {
   const sim = new Simulador({ monitorActivo: false });
   assert.equal(sim.tanque('T1').automata.estado, 'Vacio');
@@ -93,4 +109,16 @@ test('el resumen incluye tanques, red, radar y logros', () => {
   assert.equal(r.logros.length, 6);
   assert.ok(r.radar);
   assert.equal(r.tiempoRestante, 180);
+});
+
+test('el radar reutiliza el árbol estable y guarda un punto seguro más reciente', () => {
+  const sim = new Simulador();
+  const radar = sim.radar();
+  sim.actualizar(1.25);
+  assert.equal(sim.radar(), radar);
+  assert.equal(sim.puntoSeguro.tiempo, 1.25);
+
+  sim.alternarMonitor();
+  assert.notEqual(sim.radar(), radar);
+  assert.equal(sim.radar().monitor, true);
 });

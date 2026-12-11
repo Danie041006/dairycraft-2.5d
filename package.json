@@ -13,5 +13,12 @@
   },
   "devDependencies": {
     "vite": "^7.3.8"
+  },
+  "dependencies": {
+    "@tensorflow-models/hand-pose-detection": "2.0.1",
+    "@tensorflow/tfjs-backend-wasm": "4.22.0",
+    "@tensorflow/tfjs-converter": "4.22.0",
+    "@tensorflow/tfjs-core": "4.22.0",
+    "three": "^0.187.0"
   }
 }

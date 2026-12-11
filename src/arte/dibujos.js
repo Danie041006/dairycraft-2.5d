@@ -1,11 +1,13 @@
 // Funciones de dibujo originales, sin imágenes externas. Todas reciben un
 // Phaser.GameObjects.Graphics y coordenadas de pantalla ya proyectadas.
-import { PALETA as P, COLORES_ESTADO as CE } from './paleta.js';
+import { PALETA as P, COLORES_ESTADO as CE, colorLiquidoTanque } from './paleta.js';
 import { aPantalla } from '../iso/proyeccion.js';
 
 const TAU = Math.PI * 2;
 
 function sombra(g, x, y, ancho, alto, alpha = 0.22) {
+  g.fillStyle(0x000000, alpha * 0.38);
+  g.fillEllipse(x, y + 6, ancho * 1.28, alto * 1.35);
   g.fillStyle(0x000000, alpha);
   g.fillEllipse(x, y + 3, ancho, alto);
 }
@@ -84,6 +86,10 @@ export function dibujarSilo(g, x, y, cantidad = 6, k = 10) {
   g.fillRoundedRect(x - 38, y - 152, 76, 148, 10);
   g.fillStyle(P.metal, 1);
   g.fillRoundedRect(x - 34, y - 150, 68, 144, 9);
+  g.fillStyle(P.metalOscuro, 0.38);
+  g.fillRoundedRect(x + 20, y - 148, 12, 140, 5);
+  g.fillStyle(0xffffff, 0.12);
+  g.fillRoundedRect(x - 32, y - 148, 4, 138, 2);
   g.fillStyle(P.metalClaro, 0.35);
   g.fillRoundedRect(x - 30, y - 146, 12, 136, 6);
   // leche
@@ -93,6 +99,8 @@ export function dibujarSilo(g, x, y, cantidad = 6, k = 10) {
     g.fillRoundedRect(x - 25, y - 14 - altoLeche, 50, altoLeche, 6);
     g.fillStyle(0xffffff, 0.35);
     g.fillEllipse(x, y - 14 - altoLeche, 50, 12);
+    g.fillStyle(0xffffff, 0.18);
+    g.fillEllipse(x, y - 16 - altoLeche, 44, 8);
   }
   // ventana y bandas
   g.lineStyle(2, P.panelBorde, 0.9);
@@ -104,6 +112,8 @@ export function dibujarSilo(g, x, y, cantidad = 6, k = 10) {
   // tapa
   g.fillStyle(P.metalClaro, 1);
   g.fillEllipse(x, y - 152, 76, 24);
+  g.fillStyle(0xffffff, 0.18);
+  g.fillEllipse(x - 8, y - 156, 40, 9);
   g.lineStyle(2, P.metalOscuro, 0.9);
   g.strokeEllipse(x, y - 152, 76, 24);
   // escalera
@@ -118,52 +128,29 @@ export function dibujarSilo(g, x, y, cantidad = 6, k = 10) {
   g.lineBetween(x + 30, y - 150, x + 30, y - 170);
 }
 
-export function dibujarTanque(g, x, y, estado = 'Vacio', nivel = 0.2, seleccionado = false) {
+export function dibujarTanque(g, x, y, estado = 'Vacio', nivel = 0, seleccionado = false) {
   const color = CE[estado] ?? P.metal;
-  sombra(g, x, y, 90, 24, 0.26);
-  if (seleccionado) {
-    for (let i = 3; i >= 1; i--) {
-      g.fillStyle(color, 0.06 * i);
-      g.fillEllipse(x, y - 46, 100 + i * 14, 120 + i * 8);
-    }
+  sombra(g, x, y, 86, 24, 0.26);
+  g.fillStyle(P.metalOscuro);
+  g.fillRoundedRect(x - 38, y - 88, 76, 83, 8);
+  g.fillStyle(0x758994);
+  g.fillEllipse(x, y - 88, 76, 18);
+
+  // Las marcas quedan al margen, sin cruzar la lectura del líquido.
+  g.fillStyle(P.fondo);
+  g.fillRoundedRect(x - 29, y - 76, 58, 63, 4);
+  const alto = 55 * nivel;
+  if (alto > 0) {
+    g.fillStyle(colorLiquidoTanque(estado), 0.9);
+    g.fillRect(x - 25, y - 17 - alto, 50, alto);
+    g.lineStyle(1.5, P.texto, 0.9);
+    g.lineBetween(x - 25, y - 17 - alto, x + 25, y - 17 - alto);
   }
-  // cuerpo
-  g.fillStyle(P.metalOscuro, 1);
-  g.fillRoundedRect(x - 38, y - 90, 76, 86, 10);
-  g.fillStyle(P.metal, 1);
-  g.fillRoundedRect(x - 34, y - 88, 68, 82, 9);
-  g.fillStyle(P.metalClaro, 0.4);
-  g.fillRoundedRect(x - 30, y - 84, 11, 74, 5);
-  // ventana
-  const alto = 62 * Math.max(0.05, Math.min(1, nivel));
-  const colorLiquido =
-    estado === 'Enfriando' ? P.frio :
-    estado === 'Lavado_CIP' ? P.mantenimiento :
-    estado === 'Fallo' ? P.fallo :
-    P.leche;
-  g.fillStyle(colorLiquido, estado === 'Vacio' ? 0.3 : 0.88);
-  g.fillRoundedRect(x - 23, y - 17 - alto, 46, alto, 5);
-  g.fillStyle(0xffffff, 0.25);
-  g.fillEllipse(x, y - 17 - alto, 46, 10);
-  g.lineStyle(2, P.panelBorde, 0.9);
-  g.strokeRoundedRect(x - 25, y - 80, 50, 64, 6);
-  // tapa y bandas
-  g.fillStyle(P.metalClaro, 1);
-  g.fillEllipse(x, y - 90, 76, 24);
-  g.lineStyle(2, P.metalOscuro, 0.9);
-  g.strokeEllipse(x, y - 90, 76, 24);
-  g.lineStyle(3, P.metalOscuro, 0.85);
-  g.lineBetween(x - 36, y - 70, x + 36, y - 70);
-  g.lineBetween(x - 36, y - 24, x + 36, y - 24);
-  // aro de estado
-  g.lineStyle(3, color, 0.95);
-  g.strokeEllipse(x, y - 5, 88, 26);
-  g.fillStyle(color, 0.85);
-  g.fillCircle(x + 34, y - 8, 5);
-  // tubo
-  g.lineStyle(6, P.metalClaro, 0.75);
-  g.lineBetween(x - 30, y - 90, x - 30, y - 108);
-  dibujarIconoEstado(g, estado, x, y - 116);
+  g.lineStyle(1, P.textoSuave, 0.75);
+  for (const dy of [17, 44.5, 72]) g.lineBetween(x + 30, y - dy, x + 35, y - dy);
+  g.lineStyle(seleccionado ? 2 : 1.5, color, seleccionado ? 1 : 0.68);
+  g.strokeRoundedRect(x - 37, y - 7, 74, 7, 3);
+  dibujarIconoEstado(g, estado, x, y - 101, 8);
 }
 
 export function dibujarCaldera(g, x, y, activa = true) {
@@ -172,6 +159,10 @@ export function dibujarCaldera(g, x, y, activa = true) {
   g.fillRoundedRect(x - 52, y - 58, 104, 50, 10);
   g.fillStyle(P.metal, 1);
   g.fillRoundedRect(x - 47, y - 55, 94, 43, 9);
+  g.fillStyle(0xffffff, 0.1);
+  g.fillRoundedRect(x - 45, y - 53, 90, 7, 3);
+  g.fillStyle(P.metalOscuro, 0.35);
+  g.fillRoundedRect(x - 45, y - 20, 90, 7, 3);
   g.fillStyle(P.metalClaro, 0.35);
   g.fillRoundedRect(x - 42, y - 51, 14, 35, 5);
   g.fillStyle(P.metalClaro, 1);
@@ -187,6 +178,8 @@ export function dibujarCaldera(g, x, y, activa = true) {
     g.fillTriangle(x + 17, y - 22, x + 21, y - 37, x + 26, y - 23);
     g.fillStyle(0xf08a3c, 0.2);
     g.fillCircle(x + 18, y - 32, 22);
+    g.fillStyle(0xf08a3c, 0.08);
+    g.fillCircle(x + 18, y - 32, 34);
   }
   // manómetro
   g.fillStyle(P.metalClaro, 1);
@@ -227,6 +220,8 @@ export function dibujarChiller(g, x, y, activa = true) {
     { x: x + ancho / 2, y: y - 10 - alto },
     { x: x, y: y - 10 - alto + prof / 2 }
   ], true);
+  g.lineStyle(2, 0xffffff, 0.18);
+  g.lineBetween(x - ancho / 2 + 6, y - 10 - alto + 2, x + ancho / 2 - 6, y - 10 - alto + 2);
   // ventilador
   g.fillStyle(P.panel, 1);
   g.fillCircle(x - 18, y - 42, 17);
@@ -237,6 +232,8 @@ export function dibujarChiller(g, x, y, activa = true) {
     g.lineStyle(3, P.frio, activa ? 0.9 : 0.35);
     g.lineBetween(x - 18, y - 42, x - 18 + Math.cos(a) * 13, y - 42 + Math.sin(a) * 13);
   }
+  g.fillStyle(P.metalClaro, 1);
+  g.fillCircle(x - 18, y - 42, 3);
   // serpentín
   g.lineStyle(2, P.frio, activa ? 0.9 : 0.35);
   for (let i = 0; i < 4; i++) {
@@ -268,10 +265,8 @@ export function dibujarEmbotelladora(g, x, y, estado = 'Emb_lista') {
     { x: x + 52, y: y - 12 },
     { x: x - 74, y: y - 12 }
   ], true);
-  // botellas sobre la banda
-  for (let i = 0; i < 5; i++) {
-    dibujarToken(g, 'botella', x - 60 + i * 22, y - 22, 0.8);
-  }
+  g.fillStyle(0xffffff, 0.12);
+  g.fillRect(x - 70, y - 17, 118, 2);
   // máquina
   g.fillStyle(P.metalOscuro, 1);
   g.fillRoundedRect(x + 40, y - 76, 44, 70, 7);
@@ -281,6 +276,8 @@ export function dibujarEmbotelladora(g, x, y, estado = 'Emb_lista') {
   g.fillRoundedRect(x + 48, y - 68, 8, 54, 4);
   g.fillStyle(P.panel, 1);
   g.fillRoundedRect(x + 58, y - 62, 16, 16, 3);
+  g.fillStyle(enMarcha ? P.operacion : P.fallo, 0.16);
+  g.fillCircle(x + 66, y - 54, 14);
   g.lineStyle(2, enMarcha ? P.operacion : P.fallo, 0.95);
   g.strokeRoundedRect(x + 58, y - 62, 16, 16, 3);
   g.fillStyle(enMarcha ? P.operacion : P.fallo, 1);
@@ -288,10 +285,6 @@ export function dibujarEmbotelladora(g, x, y, estado = 'Emb_lista') {
   // tolva
   g.fillStyle(P.metalClaro, 0.9);
   g.fillTriangle(x + 38, y - 76, x + 60, y - 100, x + 86, y - 76);
-  // pila de botellas a la salida
-  for (let i = 0; i < 4; i++) {
-    dibujarToken(g, 'botella', x + 66 + (i % 2) * 8, y - 8 - Math.floor(i / 2) * 12, 0.7);
-  }
 }
 
 export function dibujarCuartoFrio(g, x, y, ocupacion = 0, k = 4) {
@@ -314,9 +307,13 @@ export function dibujarCuartoFrio(g, x, y, ocupacion = 0, k = 4) {
     { x: x + ancho / 2, y: y - alto },
     { x: x, y: y - alto + prof / 2 }
   ], true);
+  g.lineStyle(2, 0xffffff, 0.18);
+  g.lineBetween(x - ancho / 2 + 6, y - alto + 2, x, y - alto - prof / 2 + 3);
   // puerta
   g.fillStyle(P.panel, 1);
   g.fillRoundedRect(x - 34, y - 78, 68, 66, 6);
+  g.fillStyle(0xffffff, 0.06);
+  g.fillRoundedRect(x - 30, y - 74, 10, 58, 4);
   g.lineStyle(2, lleno ? P.fallo : P.frio, 0.95);
   g.strokeRoundedRect(x - 34, y - 78, 68, 66, 6);
   g.fillStyle(P.metalClaro, 1);
@@ -330,6 +327,8 @@ export function dibujarCuartoFrio(g, x, y, ocupacion = 0, k = 4) {
   for (let i = 0; i < k; i++) {
     const sx = x - 58 + (i % 2) * 54;
     const sy = y - 84 + Math.floor(i / 2) * 30;
+    g.fillStyle(0x000000, 0.22);
+    g.fillRoundedRect(sx + 2, sy + 2, 22, 22, 3);
     g.fillStyle(P.panel, 0.9);
     g.fillRoundedRect(sx, sy, 22, 22, 3);
     g.lineStyle(1, lleno ? P.fallo : P.textoSuave, 0.6);
@@ -385,8 +384,9 @@ export function dibujarToken(g, tipo, x, y, escala = 1) {
       g.strokeRect(x - w, y - h, w * 2, h * 2);
       break;
     }
+    case 'envase':
     case 'botella': {
-      g.fillStyle(P.botella, 0.95);
+      g.fillStyle(tipo === 'envase' ? P.textoSuave : P.botella, 0.95);
       g.fillRoundedRect(x - 3 * s, y - 8 * s, 6 * s, 12 * s, 2 * s);
       g.fillRect(x - 1.5 * s, y - 13 * s, 3 * s, 5 * s);
       g.fillStyle(P.metalClaro, 1);
@@ -491,26 +491,43 @@ export function dibujarArista(g, x1, y1, x2, y2, color = P.textoSuave, curvatura
       y: it * it * y1 + 2 * it * t * cy + t * t * y2
     });
   }
+  dibujarTrayectoConFlecha(g, pts, { color, grosor, alpha });
+  return { x: cx, y: cy };
+}
+
+export function dibujarTrayectoConFlecha(g, puntos, { color, grosor, alpha, glow = true }) {
+  // Halo suave debajo del trazo: hace que las flechas se lean mejor sobre
+  // fondos con detalle sin depender de filtros.
+  if (glow) {
+    g.lineStyle(grosor * 2.4, color, alpha * 0.16);
+    g.strokePoints(puntos);
+  }
   g.lineStyle(grosor, color, alpha);
-  g.beginPath();
-  g.moveTo(pts[0].x, pts[0].y);
-  for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
-  g.strokePath();
-  // flecha en el extremo
-  const a = pts[pts.length - 2];
-  const b = pts[pts.length - 1];
+  g.strokePoints(puntos);
+  const a = puntos.at(-2);
+  const b = puntos.at(-1);
   const ang = Math.atan2(b.y - a.y, b.x - a.x);
   const largoFlecha = 8;
+  if (glow) {
+    g.fillStyle(color, alpha * 0.22);
+    g.fillTriangle(
+      b.x + Math.cos(ang) * 2, b.y + Math.sin(ang) * 2,
+      b.x - Math.cos(ang - 0.5) * largoFlecha * 1.7, b.y - Math.sin(ang - 0.5) * largoFlecha * 1.7,
+      b.x - Math.cos(ang + 0.5) * largoFlecha * 1.7, b.y - Math.sin(ang + 0.5) * largoFlecha * 1.7
+    );
+  }
   g.fillStyle(color, alpha);
   g.fillTriangle(
     b.x, b.y,
     b.x - Math.cos(ang - 0.45) * largoFlecha, b.y - Math.sin(ang - 0.45) * largoFlecha,
     b.x - Math.cos(ang + 0.45) * largoFlecha, b.y - Math.sin(ang + 0.45) * largoFlecha
   );
-  return { x: cx, y: cy };
 }
 
 export function dibujarNodo(g, x, y, { actual = false, marcado = false, color = P.operacion, r = 21 } = {}) {
+  // Aro exterior tenue para dar profundidad al grafo.
+  g.lineStyle(r * 0.3, color, 0.1);
+  g.strokeCircle(x, y, r + 2);
   if (actual) {
     g.fillStyle(color, 0.18);
     g.fillCircle(x, y, r + 9);
@@ -519,8 +536,10 @@ export function dibujarNodo(g, x, y, { actual = false, marcado = false, color = 
   }
   g.fillStyle(P.panel, 0.98);
   g.fillCircle(x, y, r);
-  g.lineStyle(2, actual ? color : P.panelBorde, 1);
+  g.lineStyle(2.4, actual ? color : P.panelBorde, 1);
   g.strokeCircle(x, y, r);
+  g.lineStyle(1, P.leche, 0.14);
+  g.strokeCircle(x, y, r - 2.2);
   if (marcado) {
     g.lineStyle(1.5, P.textoSuave, 0.85);
     g.strokeCircle(x, y, r - 4);

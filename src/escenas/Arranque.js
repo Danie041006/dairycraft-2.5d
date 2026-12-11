@@ -1,57 +1,33 @@
+import diorama from '../arte/portada/diorama.webp';
+import fuenteTecnica from '../arte/portada/chakra-petch-bold.woff2';
 import { PALETA, hex } from '../arte/paleta.js';
-import { dibujarSuelo, dibujarBarra } from '../arte/dibujos.js';
-import { texto, FUENTE } from './estilos.js';
+import { NOMBRE_FUENTE_TECNICA, texto } from './estilos.js';
+import { configurarCamara } from './camara.js';
 
 export class Arranque extends Phaser.Scene {
   constructor() {
     super('Arranque');
   }
 
+  preload() {
+    configurarCamara(this).setBackgroundColor('#070d12');
+    texto(this, 480, 233, 'DairyCraft 2.5D', {
+      fontSize: '32px', fontStyle: 'bold', color: hex(PALETA.acento)
+    }).setOrigin(0.5);
+    texto(this, 480, 271, 'Cargando la planta…', {
+      fontSize: '12px', color: hex(PALETA.textoSuave)
+    }).setOrigin(0.5);
+
+    this.add.rectangle(350, 293, 260, 3, PALETA.panelBorde).setOrigin(0);
+    const barra = this.add.rectangle(350, 293, 260, 3, PALETA.frio).setOrigin(0).setScale(0, 1);
+    const dibujar = (progreso) => barra.setScale(progreso, 1);
+    this.load.on('progress', dibujar);
+    this.load.once('complete', () => this.load.off('progress', dibujar));
+    this.load.image('diorama-portada', diorama);
+    this.load.font(NOMBRE_FUENTE_TECNICA, fuenteTecnica, 'woff2', { weight: '700' });
+  }
+
   create() {
-    this.cameras.main.setBackgroundColor(hex(PALETA.fondo));
-    const g = this.add.graphics();
-    dibujarSuelo(g, 18, 480, 120);
-    g.fillStyle(PALETA.fondo, 0.72);
-    g.fillRect(0, 0, 960, 540);
-
-    this.add.text(480, 190, 'DairyCraft 2.5D', {
-      fontFamily: FUENTE,
-      fontSize: '42px',
-      color: hex(PALETA.leche),
-      fontStyle: 'bold'
-    }).setOrigin(0.5).setShadow(0, 4, '#000000', 8);
-
-    this.add.text(480, 238, 'Planta pasteurizadora y láctea · AEF + Redes de Petri', {
-      fontFamily: FUENTE,
-      fontSize: '15px',
-      color: hex(PALETA.textoSuave)
-    }).setOrigin(0.5);
-
-    const progreso = { valor: 0 };
-    const barra = this.add.graphics();
-    const dibujar = () => {
-      barra.clear();
-      barra.fillStyle(PALETA.muro, 1);
-      barra.fillRoundedRect(280, 300, 400, 14, 7);
-      barra.fillStyle(PALETA.operacion, 1);
-      barra.fillRoundedRect(280, 300, Math.max(14, 400 * progreso.valor), 14, 7);
-      barra.lineStyle(1.5, PALETA.panelBorde, 1);
-      barra.strokeRoundedRect(280, 300, 400, 14, 7);
-    };
-    dibujar();
-
-    texto(this, 480, 336, 'Cargando Phaser 4.2.1 por CDN…', {
-      fontSize: '12px',
-      color: hex(PALETA.textoSuave)
-    }).setOrigin(0.5);
-
-    this.tweens.add({
-      targets: progreso,
-      valor: 1,
-      duration: 1200,
-      ease: 'Sine.easeInOut',
-      onUpdate: dibujar,
-      onComplete: () => this.scene.start('Titulo')
-    });
+    this.scene.start('Titulo');
   }
 }

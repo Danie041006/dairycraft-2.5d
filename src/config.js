@@ -51,6 +51,7 @@ export const CONFIG = {
     fallo: 0xd64545,
     mantenimiento: 0x3b7dd8,
     frio: 0x7fd1e8,
+    demanda: [0x86baff, 0x6ce4da, 0xc9a5ff],
     leche: 0xf4f1e8,
     vapor: 0xcfeee6,
     lote: 0xe8c07a,

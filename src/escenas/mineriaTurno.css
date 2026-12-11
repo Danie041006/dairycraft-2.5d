@@ -1,0 +1,117 @@
+.mineria-turno {
+  --mineria-fondo: #101d26;
+  --mineria-superficie: #172a35;
+  --mineria-borde: #395462;
+  --mineria-texto: #edf5fa;
+  --mineria-suave: #a9bfcb;
+  --mineria-cobre: #f1bf83;
+  --mineria-fallo: #ffad9d;
+  width: min(58rem, calc(100% - 1.5rem));
+  max-height: min(90dvh, 48rem);
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--mineria-borde);
+  border-top: 3px solid var(--mineria-cobre);
+  background: var(--mineria-fondo);
+  color: var(--mineria-texto);
+  box-shadow: 0 26px 100px #02080cbc;
+  font: 0.9rem/1.5 "Trebuchet MS", "Segoe UI", sans-serif;
+}
+
+.mineria-turno[open] { display: flex; flex-direction: column; }
+.mineria-turno::backdrop { background: #03090ed4; }
+.mineria-turno :is(h2, h3, button) { font-family: "Chakra Petch", "Trebuchet MS", sans-serif; }
+.mineria-turno :is(h2, h3, p) { margin: 0; }
+.mineria-turno p + p { margin-top: .5rem; }
+.mineria-turno h2 { font-size: clamp(1.65rem, 4vw, 2.35rem); line-height: 1.08; }
+.mineria-turno h3 { font-size: 1.2rem; line-height: 1.2; margin-bottom: .65rem; }
+.mineria-cabecera,
+.mineria-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+  padding-inline: clamp(.9rem, 3vw, 1.8rem);
+}
+.mineria-cabecera { padding-block: 1.1rem .9rem; align-items: start; }
+.mineria-cabecera p { margin-top: .35rem; color: var(--mineria-suave); }
+.mineria-barra { padding-block: .55rem; border-block: 1px solid var(--mineria-borde); background: #11232e; }
+.mineria-resumen { color: var(--mineria-cobre); font-variant-numeric: tabular-nums; }
+.mineria-navegacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .28rem;
+  padding: .48rem clamp(.9rem, 3vw, 1.8rem);
+  border-bottom: 1px solid var(--mineria-borde);
+}
+.mineria-turno button,
+.mineria-turno select {
+  min-height: 2.35rem;
+  padding: .36rem .75rem;
+  border: 1px solid var(--mineria-borde);
+  border-radius: 4px;
+  background: var(--mineria-superficie);
+  color: var(--mineria-texto);
+  font-size: .875rem;
+  cursor: pointer;
+}
+.mineria-turno button:hover:not(:disabled) { border-color: var(--mineria-cobre); }
+.mineria-turno button:disabled { opacity: .45; cursor: default; }
+.mineria-turno :focus-visible { outline: 2px solid var(--mineria-cobre); outline-offset: -3px; }
+.mineria-cerrar { white-space: nowrap; }
+.mineria-cerrar span { color: var(--mineria-suave); font-size: .72rem; margin-left: .2rem; }
+.mineria-turno .mineria-exportar { border-color: #8d6b46; color: var(--mineria-cobre); }
+.mineria-navegacion button { background: transparent; border-color: transparent; }
+.mineria-navegacion [aria-pressed="true"] { background: #352b25; border-color: #8d6b46; color: #ffdcaf; }
+.mineria-desplazamiento { overflow: auto; min-height: 0; }
+.mineria-contenido { padding: 1.05rem clamp(.9rem, 3vw, 1.8rem) 1.45rem; }
+.mineria-selector { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; color: var(--mineria-suave); }
+.mineria-grafo { margin: .7rem 0 1.15rem; }
+.mineria-lienzo {
+  overflow-x: auto;
+  border: 1px solid var(--mineria-borde);
+  background: repeating-linear-gradient(90deg, #0d1922 0 39px, #192b35 39px 40px);
+}
+.mineria-lienzo svg { display: block; width: 100%; min-width: 43rem; }
+.mineria-grafo figcaption { margin-top: .4rem; }
+.mineria-grafo figcaption,
+.mineria-nota { color: var(--mineria-suave); font-size: .82rem; }
+.mineria-deslizar { display: none; }
+.mineria-nodo { text-anchor: middle; font-size: 15px; font-weight: bold; fill: var(--mineria-texto); }
+.mineria-nodo rect { fill: #172a35; stroke: #52717f; }
+.mineria-nodo .mineria-nodo-borde { stroke: var(--mineria-cobre); stroke-width: 3px; }
+.mineria-nodo--fallo rect { fill: #33282d; stroke: #916467; }
+.mineria-nodo--fallo .mineria-nodo-borde { stroke: var(--mineria-fallo); }
+.mineria-nodo .mineria-nodo-n { fill: var(--mineria-suave); font-size: 12px; font-weight: normal; }
+.mineria-arco path { fill: none; stroke: var(--mineria-cobre); }
+.mineria-arco--fallo path { stroke: var(--mineria-fallo); }
+.mineria-arco-n { text-anchor: middle; font-size: 13px; font-weight: bold; fill: var(--mineria-cobre); }
+.mineria-arco--fallo .mineria-arco-n { fill: var(--mineria-fallo); }
+.mineria-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mineria-tabla { overflow-x: auto; }
+.mineria-tabla table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mineria-tabla :is(th, td) { padding: .5rem .7rem; text-align: left; border-bottom: 1px solid var(--mineria-borde); }
+.mineria-tabla th { color: var(--mineria-suave); background: var(--mineria-superficie); }
+.mineria-tabla td:first-child { color: var(--mineria-cobre); }
+.mineria-turno .mineria-ruta { color: var(--mineria-cobre); border-left: 3px solid var(--mineria-cobre); background: #1c2b34; padding: .55rem .8rem; margin-bottom: .75rem; }
+.mineria-turno .mineria-nota { margin-block: .55rem; }
+.mineria-casos { margin-top: .8rem; }
+.mineria-casos details { border-top: 1px solid var(--mineria-borde); }
+.mineria-casos summary { padding: .6rem .4rem; cursor: pointer; }
+.mineria-casos summary > * { margin-right: .65rem; }
+.mineria-estado { color: #8bd8c5; }
+.mineria-estado--pendiente { color: var(--mineria-cobre); }
+.mineria-estado--fallido,
+.mineria-estado--desviado { color: var(--mineria-fallo); }
+.mineria-experimento { border-top: 1px solid var(--mineria-borde); margin-top: 1.1rem; padding-top: .9rem; }
+.mineria-experimento .mineria-tabla { margin-block: .55rem; }
+.mineria-hallazgo { color: var(--mineria-cobre); font-weight: bold; }
+
+@media (max-width: 520px) {
+  .mineria-turno { max-height: calc(100dvh - 1rem); }
+  .mineria-navegacion { gap: .15rem; }
+  .mineria-navegacion button { padding-inline: .38rem; font-size: .81rem; }
+  .mineria-turno .mineria-cerrar span { display: none; }
+  .mineria-turno .mineria-deslizar { display: block; margin-top: .3rem; color: var(--mineria-cobre); font-size: .8rem; }
+  .mineria-casos summary > span:last-child { display: block; margin-left: 1rem; }
+}

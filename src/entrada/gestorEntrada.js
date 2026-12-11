@@ -22,8 +22,20 @@ export class GestorEntrada {
       } else if (k === 'i' || k === 'I') {
         event.preventDefault?.();
         this.emisor.emitir('accion', { tipo: 'inspector' });
+      } else if ((k === 'r' || k === 'R') && !event.repeat) {
+        // Un solo cambio de escena aunque Phaser reprocese la cola de teclado.
+        event.stopPropagation();
+        this.emisor.emitir('accion', { tipo: 'redPetri' });
+      } else if ((k === 'v' || k === 'V') && !event.repeat) {
+        event.stopPropagation();
+        this.emisor.emitir('accion', { tipo: 'vista3d' });
+      } else if ((k === 'm' || k === 'M') && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        this.emisor.emitir('accion', { tipo: 'markov' });
       } else if (k === '1' || k === '2' || k === '4') {
         this.emisor.emitir('accion', { tipo: 'velocidad', valor: Number(k) });
+      } else if ((k === 'l' || k === 'L') && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.stopPropagation();
+        this.emisor.emitir('accion', { tipo: 'robots' });
       } else if (k === 'Escape') {
         this.emisor.emitir('accion', { tipo: 'cerrar' });
       } else if (k === 'F1') {
@@ -34,7 +46,14 @@ export class GestorEntrada {
 
     on(escena.input, 'pointerdown', (pointer) => {
       const hits = escena.input.hitTestPointer(pointer) ?? [];
-      const sobreFondo = hits.length === 0 || hits[0] === escena.zonaFondo;
+      // Las zonas de máquina pueden quedar fuera del hit test cuando la
+      // cámara 3D las mueve/escala; se comprueban también por geometría.
+      const enZona = Object.values(escena.zonas ?? {}).some((zona) => {
+        const b = zona.getBounds();
+        return b.contains(pointer.worldX, pointer.worldY);
+      });
+      const sobreFondo =
+        (hits.length === 0 || hits[0] === escena.zonaFondo) && !enZona;
       if (sobreFondo) {
         this.emisor.emitir('accion', { tipo: 'clicFondo' });
         this.arrastre = { x: pointer.x, y: pointer.y, movido: false };

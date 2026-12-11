@@ -9,7 +9,8 @@ import { Aleatorio } from '../sed/aleatorio.js';
 import { Lenguaje } from '../sed/lenguaje.js';
 import { Emisor } from '../sed/emisor.js';
 import { SupervisorCIP } from '../sed/composicion.js';
-import { explorar } from '../sed/cobertura.js';
+import { analizarRiesgo, esInterbloqueoCircular } from './riesgo.js';
+import { CADENA_DEMANDA, DEMANDA } from './demandaLeche.js';
 import tanqueJson from '../sed/modelos/tanque.json' with { type: 'json' };
 import redJson from '../sed/modelos/dairycraft.json' with { type: 'json' };
 import reparacionJson from '../sed/modelos/reparacion.json' with { type: 'json' };
@@ -17,19 +18,27 @@ import reparacionJson from '../sed/modelos/reparacion.json' with { type: 'json' 
 const NOMBRES = ['Tanque 1', 'Tanque 2', 'Tanque 3'];
 const OPERACION = ['Llenando', 'Pasteurizando', 'Enfriando'];
 const NIVELES = {
-  Vacio: 0.14,
-  Llenando: 0.55,
+  Vacio: 0,
+  Llenando: 1,
   Pasteurizando: 1,
-  Enfriando: 0.94,
+  Enfriando: 1,
   Lavado_CIP: 0.34,
   Fallo: 0.28
 };
 
+export function nivelTanque(tanque, tiempo) {
+  const estado = tanque.automata.estado;
+  if (estado !== 'Llenando') return NIVELES[estado] ?? 0;
+  return Math.max(0, Math.min(1, (tiempo - tanque.llenadoEn) / CONFIG.TIEMPOS.llenado));
+}
+
 export class Simulador {
-  constructor({ semilla = CONFIG.SEMILLA, monitorActivo = false } = {}) {
+  constructor({ semilla = CONFIG.SEMILLA, monitorActivo = false, modoMarkov = false } = {}) {
     this.emisor = new Emisor();
     this.semilla = semilla;
     this.aleatorio = new Aleatorio(semilla);
+    // La semilla de demostración recorre las tres demandas sin alterar los sorteos de fallos.
+    this.aleatorioDemanda = modoMarkov ? new Aleatorio(semilla ^ 0xa511e9b3) : null;
     this.reloj = new Reloj();
     this.red = new RedPetri(redJson, { monitorActivo });
     this.tanques = [0, 1, 2].map((i) => this.crearTanque(i));
@@ -92,8 +101,15 @@ export class Simulador {
     this.motivoFin = null;
     this.radarCache = null;
     this.puntoSeguro = null;
+    this._ultimoPuntoSeguro = -99;
+    this.aleatorioDemanda?.reiniciar();
+    this.demanda = this.aleatorioDemanda
+      ? { estado: DEMANDA.inicial, pasos: [], siguienteEn: DEMANDA.periodo }
+      : null;
+    this.log.length = 0;
+    this.registrarFotograma('inicio');
     this.reloj.programar(CONFIG.DURACION_TURNO, () => this.finalizar('tiempo'), 'turno');
-    this.reloj.programar(CONFIG.TIEMPOS.llegadaLeche, () => this.llegadaLeche(), 'leche');
+    this.programarLlegadaLeche();
     this.reloj.programar(CONFIG.TIEMPOS.embotellado, () => this.embotellarAuto(), 'embotellado');
     this.reloj.programar(CONFIG.TIEMPOS.revisionFallo, () => this.revisionFallo(), 'revision');
     this.actualizarRadar();
@@ -134,19 +150,45 @@ export class Simulador {
   }
 
   // ---------- eventos del reloj ----------
+  programarLlegadaLeche() {
+    const demora = this.demanda
+      ? this.demanda.siguienteEn - this.reloj.tiempo
+      : CONFIG.TIEMPOS.llegadaLeche;
+    this.reloj.programar(demora, () => this.llegadaLeche(), 'leche');
+  }
+
   llegadaLeche() {
     if (!this.activo) return;
-    const antes = this.red.M[this.red.idxLugar.get('leche')];
-    const r = this.red.agregarToken('leche', 1);
-    if (r.desborde && r.despues > antes) {
-      this.puntuacion += CONFIG.PUNTOS.desborde;
-      this.estadisticas.desbordes++;
-      this.alerta(`Desborde del silo: Leche_cruda ${r.despues}/${this.red.lugares[this.red.idxLugar.get('leche')].k}. −${Math.abs(CONFIG.PUNTOS.desborde)} pts.`, 'desborde');
+    const pasoDemanda = this.demanda ? this.avanzarDemanda() : null;
+    const cantidad = pasoDemanda?.lotes ?? 1;
+    if (cantidad > 0) {
+      const { antes, despues } = this.red.agregarToken('leche', cantidad);
+      const capacidad = this.red.lugares[this.red.idxLugar.get('leche')].k;
+      const desbordes = Math.max(0, despues - Math.max(antes, capacidad));
+      if (desbordes) {
+        const puntos = CONFIG.PUNTOS.desborde * desbordes;
+        this.puntuacion += puntos;
+        this.estadisticas.desbordes += desbordes;
+        this.alerta(`Desborde del silo: Leche_cruda ${despues}/${capacidad}. −${Math.abs(puntos)} pts.`, 'desborde');
+      }
+      this.emitirTransicion({ tipo: 'llegada_leche', lugar: 'leche', antes, despues, cantidad, pasoDemanda });
+    } else {
+      this.registrarFotograma('demanda_sin_llegada', { pasoDemanda });
     }
-    this.emisor.emitir('transicion', { tipo: 'llegada_leche', lugar: 'leche', antes, despues: r.despues });
     this.cambio();
     this.actualizarRadar();
-    this.reloj.programar(CONFIG.TIEMPOS.llegadaLeche, () => this.llegadaLeche(), 'leche');
+    this.programarLlegadaLeche();
+  }
+
+  avanzarDemanda() {
+    const desde = this.demanda.estado;
+    const u = this.aleatorioDemanda.siguiente();
+    const hacia = CADENA_DEMANDA.siguiente(desde, u);
+    const paso = { tiempo: this.reloj.tiempo, desde, hacia, u, lotes: DEMANDA.lotes[hacia] };
+    this.demanda.estado = hacia;
+    this.demanda.pasos.push(paso);
+    this.demanda.siguienteEn += DEMANDA.periodo;
+    return paso;
   }
 
   embotellarAuto() {
@@ -155,7 +197,7 @@ export class Simulador {
       const d = this.red.disparar('t_embotellar');
       this.estadisticas.botellas++;
       this.puntuacion += CONFIG.PUNTOS.botella;
-      this.emisor.emitir('transicion', { tipo: 'embotellar', ...d });
+      this.emitirTransicion({ tipo: 'embotellar', ...d });
       this.cambio();
       this.actualizarRadar();
       this.verificarLogros();
@@ -182,7 +224,7 @@ export class Simulador {
     this.puntuacion += CONFIG.PUNTOS.fallo;
     const causa = eventoId === 'contaminacion' ? 'contaminación' : 'pérdida de temperatura';
     this.alerta(`${t.nombre}: ${causa} durante el llenado → Fallo. Requiere Lavado CIP.`, 'fallo');
-    this.emisor.emitir('transicion', { tipo: 'fallo', tanque: t.id, evento: eventoId });
+    this.emitirTransicion({ tipo: 'fallo', tanque: t.id, evento: eventoId });
     this.cambio();
     this.actualizarRadar();
     this.verificarLogros();
@@ -203,7 +245,7 @@ export class Simulador {
     const d = this.red.disparar('t_fin_past');
     t.automata.ejecutar('fin_past');
     t.enfriandoEn = this.reloj.tiempo;
-    this.emisor.emitir('transicion', { tipo: 'fin_past', tanque: t.id, ...d });
+    this.emitirTransicion({ tipo: 'fin_past', tanque: t.id, ...d });
     this.alerta(`${t.nombre}: fin de pasteurización; lote en enfriamiento.`, 'ok');
     this.cambio();
     this.actualizarRadar();
@@ -228,7 +270,7 @@ export class Simulador {
         a.ejecutar('abrir_valvula');
         t.llenadoEn = this.reloj.tiempo;
         this.alerta(`${t.nombre}: válvula abierta, llenando.`, 'ok');
-        this.emisor.emitir('transicion', { tipo: 'llenar', tanque: t.id });
+        this.emitirTransicion({ tipo: 'llenar', tanque: t.id });
         break;
       }
       case 'iniciar_past': {
@@ -244,7 +286,7 @@ export class Simulador {
         t.pasteurizandoEn = this.reloj.tiempo;
         t.esperandoFrio = false;
         this.alerta(`${t.nombre}: pasteurización iniciada (Leche + Tanque_libre + Vapor + Cupo).`, 'ok');
-        this.emisor.emitir('transicion', { tipo: 'iniciar_past', tanque: t.id, ...d });
+        this.emitirTransicion({ tipo: 'iniciar_past', tanque: t.id, ...d });
         this.reloj.programar(CONFIG.TIEMPOS.pasteurizacion, () => this.finPasteurizacion(t), `fin_past_${t.id}`);
         break;
       }
@@ -260,7 +302,7 @@ export class Simulador {
         a.ejecutar('descargar');
         t.enfriandoEn = -Infinity;
         this.alerta(`${t.nombre}: lote descargado al cuarto frío (${this.red.M[this.red.idxLugar.get('cuarto')]}/4).`, 'ok');
-        this.emisor.emitir('transicion', { tipo: 'descargar', tanque: t.id, ...d });
+        this.emitirTransicion({ tipo: 'descargar', tanque: t.id, ...d });
         break;
       }
       case 'iniciar_CIP': {
@@ -274,7 +316,7 @@ export class Simulador {
         t.ayuda = false;
         t.lenguaje.reiniciar();
         this.alerta(`${t.nombre}: circuito CIP iniciado. Escribe la receta de reparación.`, 'ok');
-        this.emisor.emitir('transicion', { tipo: 'iniciar_CIP', tanque: t.id });
+        this.emitirTransicion({ tipo: 'iniciar_CIP', tanque: t.id });
         this.emisor.emitir('abrir_consola', t.id);
         break;
       }
@@ -300,6 +342,7 @@ export class Simulador {
     this.estadisticas.intentosBloqueados++;
     this.puntuacion += CONFIG.PUNTOS.intentoBloqueado;
     const nombre = t?.nombre ?? 'Embotelladora';
+    if (this.activo) this.registrarFotograma('bloqueo', { tanque: t?.id, evento, razon });
     this.alerta(`Intento bloqueado en ${nombre}: ${razon} (−${Math.abs(CONFIG.PUNTOS.intentoBloqueado)} pts).`, 'bloqueo');
     this.emisor.emitir('bloqueado', { tanque: t?.id ?? null, evento, razon });
     this.cambio();
@@ -356,7 +399,7 @@ export class Simulador {
     this.alerta(`${t.nombre}: CIP validado con ${v.palabra}. Tanque disponible.`, 'ok');
     if (primero) this.otorgarLogro('cip_perfecto');
     this.emisor.emitir('reparacion', { tanque: t.id, palabra: v.palabra, ok: true });
-    this.emisor.emitir('transicion', { tipo: 'CIP_ok', tanque: t.id });
+    this.emitirTransicion({ tipo: 'CIP_ok', tanque: t.id });
     this.cambio();
     this.actualizarRadar();
     this.verificarLogros();
@@ -390,7 +433,7 @@ export class Simulador {
         : 'Embotelladora en marcha (vapor disponible).',
       'ok'
     );
-    this.emisor.emitir('transicion', { tipo: tid, ...d });
+    this.emitirTransicion({ tipo: tid, ...d });
     this.cambio();
     this.actualizarRadar();
     this.verificarDeadlock();
@@ -403,6 +446,7 @@ export class Simulador {
     const antes = this.radar().color;
     const activar = !this.red.monitorActivo;
     this.red.setMonitor(activar);
+    this.registrarFotograma('cupo');
     this.actualizarRadar();
     if (activar) {
       this.alerta('Prevención Cupo_frio activada: se limita el circuito a 4 lotes.', 'ok');
@@ -431,37 +475,22 @@ export class Simulador {
   }
 
   esDeadlockCircular(M = this.red.M) {
-    if (!this.red.esMuerto(M)) return false;
-    const v = (id) => M[this.red.idxLugar.get(id)];
-    return (
-      v('cuarto') >= 4 &&
-      v('emb_parada') === 1 &&
-      v('lote_past') + v('lote_enfr') >= 2 &&
-      v('vapor') === 0 &&
-      v('frio') === 0
-    );
+    return esInterbloqueoCircular(this.red, M);
   }
 
   actualizarRadar() {
-    const radio = explorar(this.red, this.red.M, 3);
-    const muertosCirc = radio.muertos.filter((n) => this.esDeadlockCircular(n.marcado));
-    const color = this.esDeadlockCircular(this.red.M) ? 'rojo' : muertosCirc.length ? 'amarillo' : 'verde';
-    this.radarCache = {
-      ...radio,
-      muertosCirc,
-      color,
-      clave: this.red.M.join(','),
-      monitor: this.red.monitorActivo
-    };
-    if (color === 'verde') this.actualizarPuntoSeguro();
+    // El tiempo basta para guardar otro punto seguro, pero no cambia el árbol.
+    if (!this.radarVigente()) this.radarCache = analizarRiesgo(this.red);
+    if (this.radarCache.color === 'verde') this.actualizarPuntoSeguro();
     return this.radarCache;
   }
 
+  radarVigente() {
+    return this.radarCache?.clave === this.red.M.join(',') && this.radarCache.monitor === this.red.monitorActivo;
+  }
+
   radar() {
-    if (!this.radarCache || this.radarCache.clave !== this.red.M.join(',')) {
-      return this.actualizarRadar();
-    }
-    return this.radarCache;
+    return this.radarVigente() ? this.radarCache : this.actualizarRadar();
   }
 
   actualizarPuntoSeguro() {
@@ -472,6 +501,15 @@ export class Simulador {
       tiempo: this.reloj.tiempo,
       puntuacion: this.puntuacion,
       M: [...this.red.M],
+      monitorActivo: this.red.monitorActivo,
+      fotogramas: this.log.length,
+      demanda: this.demanda && {
+        estado: this.demanda.estado,
+        cantidadPasos: this.demanda.pasos.length,
+        siguienteEn: this.demanda.siguienteEn,
+        estadoAleatorio: this.aleatorioDemanda.estado,
+        desbordes: this.estadisticas.desbordes
+      },
       tanques: this.tanques.map((t) => ({
         estado: t.automata.estado,
         historial: [...t.automata.historial]
@@ -485,8 +523,17 @@ export class Simulador {
     this.reloj.limpiar();
     this.reloj.tiempo = p.tiempo;
     this.tiempo = p.tiempo;
+    if (this.red.monitorActivo !== p.monitorActivo) this.red.setMonitor(p.monitorActivo);
     this.red.M = [...p.M];
     this.red.disparos = [];
+    this.log.length = p.fotogramas;
+    if (p.demanda) {
+      this.demanda.estado = p.demanda.estado;
+      this.demanda.pasos.length = p.demanda.cantidadPasos;
+      this.demanda.siguienteEn = p.demanda.siguienteEn;
+      this.aleatorioDemanda.estado = p.demanda.estadoAleatorio;
+      this.estadisticas.desbordes = p.demanda.desbordes;
+    }
     this.tanques.forEach((t, i) => {
       t.automata.estado = p.tanques[i].estado;
       t.automata.historial = [...p.tanques[i].historial];
@@ -503,8 +550,9 @@ export class Simulador {
     this.terminado = false;
     this.pausado = false;
     this.motivoFin = null;
+    this.registrarFotograma('reintento');
     this.reloj.programar(Math.max(0.1, CONFIG.DURACION_TURNO - p.tiempo), () => this.finalizar('tiempo'), 'turno');
-    this.reloj.programar(CONFIG.TIEMPOS.llegadaLeche, () => this.llegadaLeche(), 'leche');
+    this.programarLlegadaLeche();
     this.reloj.programar(CONFIG.TIEMPOS.embotellado, () => this.embotellarAuto(), 'embotellado');
     this.reloj.programar(CONFIG.TIEMPOS.revisionFallo, () => this.revisionFallo(), 'revision');
     for (const t of this.tanques) {
@@ -513,6 +561,7 @@ export class Simulador {
       }
     }
     this.actualizarRadar();
+    this.emisor.emitir('reintento');
     this.cambio();
     this.alerta('Reintento desde el último marcado verde del radar.', 'ok');
     return true;
@@ -600,7 +649,7 @@ export class Simulador {
         numero: t.numero,
         nombre: t.nombre,
         estado: t.automata.estado,
-        nivel: NIVELES[t.automata.estado] ?? 0.2,
+        nivel: nivelTanque(t, this.reloj.tiempo),
         marcado: t.automata.esMarcado(),
         fallos: t.fallos
       })),
@@ -658,6 +707,26 @@ export class Simulador {
     this.emisor.emitir('cambio');
   }
 
+  emitirTransicion(detalle) {
+    this.registrarFotograma(detalle.tipo, {
+      tanque: detalle.tanque, transicion: detalle.id, evento: detalle.evento,
+      ...(detalle.pasoDemanda && { pasoDemanda: detalle.pasoDemanda })
+    });
+    this.emisor.emitir('transicion', detalle);
+  }
+
+  registrarFotograma(tipo, detalle = {}) {
+    this.log.push({
+      tipo,
+      ...detalle,
+      tiempo: this.reloj.tiempo,
+      M: this.red.marcado(),
+      monitorActivo: this.red.monitorActivo,
+      estados: this.tanques.map((t) => t.automata.estado),
+      niveles: this.tanques.map((t) => nivelTanque(t, this.reloj.tiempo))
+    });
+  }
+
   // ---------- fin ----------
   finalizar(motivo) {
     if (!this.activo) return;
@@ -673,6 +742,7 @@ export class Simulador {
     this.terminado = true;
     this.motivoFin = motivo;
     this.reloj.limpiar();
+    this.registrarFotograma('fin', { motivo });
     const exito = motivo === 'tiempo' && this.estadisticas.botellas >= CONFIG.VICTORIA.botellasMinimas;
     const data = {
       motivo,
@@ -681,6 +751,7 @@ export class Simulador {
       marcadoMuerto: this.red.marcado(),
       marcadoObj: this.red.marcadoObj(),
       secuencia: this.red.disparos.slice(-20).map((d) => d.transicion),
+      traza: this.log.slice(),
       prevencion: redJson.deadlock.prevencion,
       reglaCorta: redJson.deadlock.reglaCorta,
       puntoSeguro: Boolean(this.puntoSeguro)
