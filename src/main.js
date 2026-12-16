@@ -8,7 +8,6 @@ import { Resultados } from './escenas/Resultados.js';
 import { VistaPetri } from './escenas/VistaPetri.js';
 import { Autopsia } from './escenas/Autopsia.js';
 import { MesaTokens } from './escenas/MesaTokens.js';
-import { PanelMarkov } from './escenas/PanelMarkov.js';
 import { ANCHO_JUEGO, ALTO_JUEGO, WEBGL_ACELERADO } from './vista/calidad.js';
 
 // Phaser 4.2.1 se carga por CDN en index.html; aquí se usa el objeto global.
@@ -27,7 +26,7 @@ const config = {
     roundPixels: false,
     powerPreference: 'high-performance'
   },
-  scene: [Arranque, Titulo, Planta, HUDJuego, HUDMaquina, VistaPetri, Inspector, Resultados, Autopsia, MesaTokens, PanelMarkov]
+  scene: [Arranque, Titulo, Planta, HUDJuego, HUDMaquina, VistaPetri, Inspector, Resultados, Autopsia, MesaTokens]
 };
 
 // Se expone para depuración en la consola del navegador.

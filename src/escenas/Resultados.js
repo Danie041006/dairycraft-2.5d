@@ -1,8 +1,6 @@
 import { PALETA, hex } from '../arte/paleta.js';
 import { texto, boton, chip, panel, separar, formatoTiempo, FUENTE_TECNICA, MONO } from './estilos.js';
 import { configurarCamara } from './camara.js';
-import { DEMANDA } from '../juego/demandaLeche.js';
-import { abrirMineriaTurno } from './mineriaTurno.js';
 
 export class Resultados extends Phaser.Scene {
   constructor() {
@@ -40,19 +38,6 @@ export class Resultados extends Phaser.Scene {
       color: hex(colorTitulo),
       fontStyle: 'bold',
       letterSpacing: 2
-    });
-    if (this.sim.demanda) {
-      boton(this, 785, 61, 130, 30, 'Ver demanda', () => {
-        this.scene.launch('PanelMarkov', { simulador: this.sim, escenas: ['Resultados'], resultado: true });
-      }, { color: 0x403166, borde: PALETA.demanda[2], fontSize: '13px' });
-    }
-    const abrirMineria = () => abrirMineriaTurno(this.datos.traza);
-    boton(this, this.sim.demanda ? 645 : 785, 61, 138, 30, 'Minería del turno', abrirMineria, {
-      color: 0x624329, borde: PALETA.acento, fontSize: '13px'
-    });
-    this.input.keyboard?.on('keydown-N', (evento) => {
-      if (evento.repeat || evento.altKey || evento.ctrlKey || evento.metaKey || this.scene.isActive('VistaPetri')) return;
-      abrirMineria();
     });
     texto(this, 110, 80, deadlock
       ? 'El marcado actual no habilita ninguna transición: espera circular entre vapor, frío y cuarto frío.'
@@ -113,12 +98,6 @@ export class Resultados extends Phaser.Scene {
         wordWrap: { width: 330 }
       });
     });
-    if (this.sim.demanda) {
-      const { estado, pasos } = this.sim.demanda;
-      texto(this, 470, 324, `Demanda final: ${DEMANDA.estados[estado]} · ${pasos.length} pasos registrados`, {
-        color: hex(PALETA.demanda[estado]), fontSize: '10px'
-      });
-    }
 
     // Bloque inferior: deadlock o resumen
     if (deadlock) {
@@ -202,7 +181,7 @@ export class Resultados extends Phaser.Scene {
     this.scene.stop('Inspector');
     this.scene.stop('HUDJuego');
     const planta = this.scene.get('Planta');
-    planta.scene.restart({ modoMarkov: Boolean(this.sim.demanda) });
+    planta.scene.restart();
     this.scene.stop();
   }
 

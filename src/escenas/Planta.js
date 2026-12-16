@@ -37,13 +37,13 @@ export class Planta extends Phaser.Scene {
     super('Planta');
   }
 
-  create({ modoMarkov = false } = {}) {
+  create() {
     configurarCamara(this);
     this.zoomBase = CALIDAD;
     this.modo3d = false;
     this.cameras.main.setBackgroundColor(hex(PALETA.fondo));
     this.cameras.main.setBounds(-60, -50, 1080, 660);
-    this.sim = new Simulador({ monitorActivo: false, modoMarkov });
+    this.sim = new Simulador({ monitorActivo: false });
     this.logistica = new Logistica(this.sim.red.marcadoObj());
     this.niveles = { T1: 0, T2: 0, T3: 0 };
     this.nivelesPintados = {};
@@ -531,8 +531,8 @@ export class Planta extends Phaser.Scene {
 
     switch (data.tipo) {
       case 'llegada_leche':
-        if (data.pasoDemanda && !this.animarEfectos) break;
-        for (let i = 0; i < data.cantidad; i++) {
+        if (!this.animarEfectos) break;
+        for (let i = 0; i < (data.cantidad ?? 1); i++) {
           const x = silo.x - 30 + i * 16;
           this.crearTokenViajero('leche', x, silo.y - 132, x, silo.y - 30, 700 + i * 90, 0.9);
         }
@@ -653,15 +653,6 @@ export class Planta extends Phaser.Scene {
     if (this.scene.isActive('VistaPetri')) this.scene.stop('VistaPetri');
     this.scene.launch('Inspector', { simulador: this.sim });
     this.scene.bringToTop('Inspector');
-  }
-
-  abrirMarkov() {
-    if (!this.sim.activo || !this.sim.demanda || this.consolaAbierta()
-      || ['Inspector', 'VistaPetri', 'PanelMarkov'].some((id) => this.scene.isActive(id))) return;
-    this.scene.launch('PanelMarkov', {
-      simulador: this.sim,
-      escenas: ['Planta', 'HUDJuego', 'HUDMaquina']
-    });
   }
 
   alternarRedPetri() {
@@ -935,9 +926,6 @@ export class Planta extends Phaser.Scene {
         break;
       case 'redPetri':
         this.alternarRedPetri();
-        break;
-      case 'markov':
-        this.abrirMarkov();
         break;
       case 'velocidad':
         this.sim.setVelocidad(accion.valor);

@@ -205,7 +205,7 @@ observador; reloj; flujo del simulador; game over; reintento.
 | dato | valor |
 |---|---|
 | Servicio usado | Vercel (plan Hobby) |
-| Dirección pública del simulador | https://dairycraft-2-5d.vercel.app/ |
+| Dirección pública del simulador | https://dairycraft-automatas-petri.vercel.app/ |
 | Verificación en computador | Listo: turno completo |
 | Verificación en celular | Listo: turno completo (victoria, 7 lotes, 74 pts); no se contó con tableta |
 

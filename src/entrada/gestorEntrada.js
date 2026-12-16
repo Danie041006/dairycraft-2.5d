@@ -29,8 +29,6 @@ export class GestorEntrada {
       } else if ((k === 'v' || k === 'V') && !event.repeat) {
         event.stopPropagation();
         this.emisor.emitir('accion', { tipo: 'vista3d' });
-      } else if ((k === 'm' || k === 'M') && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        this.emisor.emitir('accion', { tipo: 'markov' });
       } else if (k === '1' || k === '2' || k === '4') {
         this.emisor.emitir('accion', { tipo: 'velocidad', valor: Number(k) });
       } else if ((k === 'l' || k === 'L') && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {

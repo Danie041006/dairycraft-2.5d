@@ -10,7 +10,6 @@ import { Lenguaje } from '../sed/lenguaje.js';
 import { Emisor } from '../sed/emisor.js';
 import { SupervisorCIP } from '../sed/composicion.js';
 import { analizarRiesgo, esInterbloqueoCircular } from './riesgo.js';
-import { CADENA_DEMANDA, DEMANDA } from './demandaLeche.js';
 import tanqueJson from '../sed/modelos/tanque.json' with { type: 'json' };
 import redJson from '../sed/modelos/dairycraft.json' with { type: 'json' };
 import reparacionJson from '../sed/modelos/reparacion.json' with { type: 'json' };
@@ -33,12 +32,10 @@ export function nivelTanque(tanque, tiempo) {
 }
 
 export class Simulador {
-  constructor({ semilla = CONFIG.SEMILLA, monitorActivo = false, modoMarkov = false } = {}) {
+  constructor({ semilla = CONFIG.SEMILLA, monitorActivo = false } = {}) {
     this.emisor = new Emisor();
     this.semilla = semilla;
     this.aleatorio = new Aleatorio(semilla);
-    // La semilla de demostración recorre las tres demandas sin alterar los sorteos de fallos.
-    this.aleatorioDemanda = modoMarkov ? new Aleatorio(semilla ^ 0xa511e9b3) : null;
     this.reloj = new Reloj();
     this.red = new RedPetri(redJson, { monitorActivo });
     this.tanques = [0, 1, 2].map((i) => this.crearTanque(i));
@@ -102,14 +99,10 @@ export class Simulador {
     this.radarCache = null;
     this.puntoSeguro = null;
     this._ultimoPuntoSeguro = -99;
-    this.aleatorioDemanda?.reiniciar();
-    this.demanda = this.aleatorioDemanda
-      ? { estado: DEMANDA.inicial, pasos: [], siguienteEn: DEMANDA.periodo }
-      : null;
     this.log.length = 0;
     this.registrarFotograma('inicio');
     this.reloj.programar(CONFIG.DURACION_TURNO, () => this.finalizar('tiempo'), 'turno');
-    this.programarLlegadaLeche();
+    this.reloj.programar(CONFIG.TIEMPOS.llegadaLeche, () => this.llegadaLeche(), 'leche');
     this.reloj.programar(CONFIG.TIEMPOS.embotellado, () => this.embotellarAuto(), 'embotellado');
     this.reloj.programar(CONFIG.TIEMPOS.revisionFallo, () => this.revisionFallo(), 'revision');
     this.actualizarRadar();
@@ -150,45 +143,22 @@ export class Simulador {
   }
 
   // ---------- eventos del reloj ----------
-  programarLlegadaLeche() {
-    const demora = this.demanda
-      ? this.demanda.siguienteEn - this.reloj.tiempo
-      : CONFIG.TIEMPOS.llegadaLeche;
-    this.reloj.programar(demora, () => this.llegadaLeche(), 'leche');
-  }
-
   llegadaLeche() {
     if (!this.activo) return;
-    const pasoDemanda = this.demanda ? this.avanzarDemanda() : null;
-    const cantidad = pasoDemanda?.lotes ?? 1;
-    if (cantidad > 0) {
-      const { antes, despues } = this.red.agregarToken('leche', cantidad);
-      const capacidad = this.red.lugares[this.red.idxLugar.get('leche')].k;
-      const desbordes = Math.max(0, despues - Math.max(antes, capacidad));
-      if (desbordes) {
-        const puntos = CONFIG.PUNTOS.desborde * desbordes;
-        this.puntuacion += puntos;
-        this.estadisticas.desbordes += desbordes;
-        this.alerta(`Desborde del silo: Leche_cruda ${despues}/${capacidad}. −${Math.abs(puntos)} pts.`, 'desborde');
-      }
-      this.emitirTransicion({ tipo: 'llegada_leche', lugar: 'leche', antes, despues, cantidad, pasoDemanda });
-    } else {
-      this.registrarFotograma('demanda_sin_llegada', { pasoDemanda });
+    const antes = this.red.M[this.red.idxLugar.get('leche')];
+    const { despues } = this.red.agregarToken('leche', 1);
+    const capacidad = this.red.lugares[this.red.idxLugar.get('leche')].k;
+    const desbordes = Math.max(0, despues - Math.max(antes, capacidad));
+    if (desbordes) {
+      const puntos = CONFIG.PUNTOS.desborde * desbordes;
+      this.puntuacion += puntos;
+      this.estadisticas.desbordes += desbordes;
+      this.alerta(`Desborde del silo: Leche_cruda ${despues}/${capacidad}. −${Math.abs(puntos)} pts.`, 'desborde');
     }
+    this.emitirTransicion({ tipo: 'llegada_leche', lugar: 'leche', antes, despues, cantidad: 1 });
     this.cambio();
     this.actualizarRadar();
-    this.programarLlegadaLeche();
-  }
-
-  avanzarDemanda() {
-    const desde = this.demanda.estado;
-    const u = this.aleatorioDemanda.siguiente();
-    const hacia = CADENA_DEMANDA.siguiente(desde, u);
-    const paso = { tiempo: this.reloj.tiempo, desde, hacia, u, lotes: DEMANDA.lotes[hacia] };
-    this.demanda.estado = hacia;
-    this.demanda.pasos.push(paso);
-    this.demanda.siguienteEn += DEMANDA.periodo;
-    return paso;
+    this.reloj.programar(CONFIG.TIEMPOS.llegadaLeche, () => this.llegadaLeche(), 'leche');
   }
 
   embotellarAuto() {
@@ -503,13 +473,6 @@ export class Simulador {
       M: [...this.red.M],
       monitorActivo: this.red.monitorActivo,
       fotogramas: this.log.length,
-      demanda: this.demanda && {
-        estado: this.demanda.estado,
-        cantidadPasos: this.demanda.pasos.length,
-        siguienteEn: this.demanda.siguienteEn,
-        estadoAleatorio: this.aleatorioDemanda.estado,
-        desbordes: this.estadisticas.desbordes
-      },
       tanques: this.tanques.map((t) => ({
         estado: t.automata.estado,
         historial: [...t.automata.historial]
@@ -527,13 +490,6 @@ export class Simulador {
     this.red.M = [...p.M];
     this.red.disparos = [];
     this.log.length = p.fotogramas;
-    if (p.demanda) {
-      this.demanda.estado = p.demanda.estado;
-      this.demanda.pasos.length = p.demanda.cantidadPasos;
-      this.demanda.siguienteEn = p.demanda.siguienteEn;
-      this.aleatorioDemanda.estado = p.demanda.estadoAleatorio;
-      this.estadisticas.desbordes = p.demanda.desbordes;
-    }
     this.tanques.forEach((t, i) => {
       t.automata.estado = p.tanques[i].estado;
       t.automata.historial = [...p.tanques[i].historial];
@@ -552,7 +508,7 @@ export class Simulador {
     this.motivoFin = null;
     this.registrarFotograma('reintento');
     this.reloj.programar(Math.max(0.1, CONFIG.DURACION_TURNO - p.tiempo), () => this.finalizar('tiempo'), 'turno');
-    this.programarLlegadaLeche();
+    this.reloj.programar(CONFIG.TIEMPOS.llegadaLeche, () => this.llegadaLeche(), 'leche');
     this.reloj.programar(CONFIG.TIEMPOS.embotellado, () => this.embotellarAuto(), 'embotellado');
     this.reloj.programar(CONFIG.TIEMPOS.revisionFallo, () => this.revisionFallo(), 'revision');
     for (const t of this.tanques) {
@@ -709,8 +665,7 @@ export class Simulador {
 
   emitirTransicion(detalle) {
     this.registrarFotograma(detalle.tipo, {
-      tanque: detalle.tanque, transicion: detalle.id, evento: detalle.evento,
-      ...(detalle.pasoDemanda && { pasoDemanda: detalle.pasoDemanda })
+      tanque: detalle.tanque, transicion: detalle.id, evento: detalle.evento
     });
     this.emisor.emitir('transicion', detalle);
   }

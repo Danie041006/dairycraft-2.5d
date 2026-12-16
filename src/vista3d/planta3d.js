@@ -1237,10 +1237,11 @@ export class Planta3D {
     if (clave) this.pulsos[clave] = 1;
 
     if (data.tipo === 'llenar') this._animarEntradaLeche(clave);
-    if (data.tipo === 'llegada_leche' && data.pasoDemanda
+    if (data.tipo === 'llegada_leche'
       && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const { x, y } = CELDAS.silo;
-      for (let i = 0; i < data.cantidad; i++) {
+      const cantidad = data.cantidad ?? 1;
+      for (let i = 0; i < cantidad; i++) {
         const lateral = x + 0.34 + i * 0.32;
         this._animarGota(v3(lateral, 5.1, y + 0.6), v3(lateral, 3.85, y + 0.6), 0.55 + i * 0.12);
       }

@@ -11,6 +11,17 @@ estados, un lenguaje regular de reparación CIP, un supervisor de un único
 circuito CIP y una red de Petri de 11 lugares y 6 transiciones con un lugar
 monitor de prevención del deadlock.
 
+## Versión Autómatas + Redes de Petri
+
+Esta rama corresponde a la entrega centrada **solo en autómatas y redes de Petri**:
+no incluye cadenas de Markov ni minería de procesos. El juego conserva la Red de
+Petri en vivo (**Red de Petri** o `R`), el inspector, la vista 3D/2.5D y las ayudas
+para entender la planta.
+
+- **Juego desplegado:** https://dairycraft-automatas-petri.vercel.app/
+- **Manual de usuario (PDF):** [`docs/entrega/salida/Manual_Usuario_DairyCraft_Automatas_Petri.pdf`](docs/entrega/salida/Manual_Usuario_DairyCraft_Automatas_Petri.pdf)
+- **Tutorial paso a paso (PDF):** [`docs/entrega/salida/Tutorial_DairyCraft_Automatas_Petri.pdf`](docs/entrega/salida/Tutorial_DairyCraft_Automatas_Petri.pdf)
+
 La planta se puede ver en **3D con Three.js** (vista por defecto) o en el
 modo isométrico 2.5D de Phaser. Ambas vistas comparten el mismo simulador y
 el mismo modelo formal; `V` alterna entre ellas y `?vista=2d` fuerza el modo
@@ -26,7 +37,7 @@ de Petri en vivo, el deadlock y la prevención con `Cupo: ON`.
 - Ver en GitHub: https://github.com/Danie041006/dairycraft-2.5d/blob/main/docs/video-tutorial.mp4
 - Archivo: [`docs/video-tutorial.mp4`](docs/video-tutorial.mp4)
 - Capítulos y detalles: [`docs/VIDEO.md`](docs/VIDEO.md)
-- Juego publicado: https://dairycraft-2-5d.vercel.app/
+- Juego publicado: https://dairycraft-automatas-petri.vercel.app/
 
 ## Requisitos
 
@@ -65,14 +76,13 @@ npx serve .
 
 | acción | mouse / teclado | táctil |
 |---|---|---|
-| iniciar turno | **Turno Markov** o `Enter`; **Turno clásico** para llegadas fijas | tocar |
+| iniciar turno | botón **▶ Iniciar turno** o `Enter` | tocar |
 | abrir el HUD de un tanque | clic en el tanque | tocar |
 | disparar un evento | clic en el botón del HUD | tocar |
 | consola CIP | teclas P, S, E, A, Z + Enter | botones + Validar |
 | pausa | `P` | botón Pausa |
 | ver la red de Petri en vivo | botón **Red de Petri** o `R` | botón **Red de Petri** |
 | inspector | `I` | botón Inspector |
-| pronóstico de demanda | `M` o tarjeta **Demanda del silo** (Turno Markov) | tocar la tarjeta |
 | velocidad | `1`, `2`, `4` | botones 1×, 2×, 4× |
 | cerrar panel | `Esc` | botón × |
 | fps y tiempo | `F1` | — |
@@ -82,23 +92,12 @@ npx serve .
 | detener / arrancar embotelladora | clic en la embotelladora | tocar |
 | prevención | botón **Cupo** | botón **Cupo** |
 | activar / apagar cámara | **Gestos** o `G` | botón **Gestos** |
+| robots de planta | botón **Robots · L** o `L` | botón **Robots** |
 
 Abre **Red de Petri** durante el turno para ver el flujo de tokens, las
 transiciones habilitadas y el último disparo sin detener la simulación. Toca
 una transición para consultar su estado sin dispararla. Al finalizar, **Ver
 red de Petri** muestra el marcado final, incluso si hubo interbloqueo.
-
-**Turno Markov** simula llegadas de 0, 1 o 2 lotes de leche cada 15 s de
-simulación. La tarjeta abre el pronóstico a 1–3 pasos y el laboratorio con la
-trayectoria, la distribución estacionaria y 500 réplicas de demanda. Desde
-Resultados, **Ver demanda** abre el mismo panel. Consulta el
-[anexo del modelo](docs/modelo/markov.md).
-
-En **Resultados → Minería del turno** (o `N`), explora el grafo de actividades
-y las variantes observadas, consulta la conformidad de cada lote y compara los
-tiempos del turno. El panel también simula una segunda bomba de frío con las
-solicitudes observadas y exporta el CSV para PM4Py. Consulta el
-[anexo de minería de procesos](docs/modelo/mineria-procesos.md).
 
 ### Gestos con cámara
 
@@ -272,7 +271,7 @@ test/                     pruebas con node --test
 
 ```
 npm test
-ℹ tests 73 · pass 73 · fail 0
+ℹ tests 64 · pass 64 · fail 0
 ```
 
 Cubren δ, palabras, RegExp/DFA, matrices y ecuación de estado, deadlock,
@@ -305,7 +304,7 @@ produjo están en [`docs/VIDEO.md`](docs/VIDEO.md).
 
 ## Estado
 
-- Pruebas automatizadas: Listo (73/73; 146/160 marcados; 216/16/200 del supervisor).
+- Pruebas automatizadas: Listo (64/64; 146/160 marcados; 216/16/200 del supervisor).
 - Build y preview sin errores en Chromium WebGL: Listo.
 - Capturas del juego: Listo en `docs/capturas/`.
 - Capturas de JFLAP/PIPE2: Listo (8 capturas en `modelos/capturas/`).

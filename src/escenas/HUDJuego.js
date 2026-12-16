@@ -7,7 +7,6 @@ import { obtenerGestos, vincularBotonGestos } from '../entrada/gestos.js';
 import { PanelHilo } from './PanelHilo.js';
 import { PanelRadio } from './PanelRadio.js';
 import { PanelRobots } from './PanelRobots.js';
-import { DEMANDA } from '../juego/demandaLeche.js';
 
 const NOMBRES_CORTOS = {
   leche: 'Leche_cruda',
@@ -76,7 +75,6 @@ export class HUDJuego extends Phaser.Scene {
     this.scene.setVisible(true);
     this.crearPaneles();
     this.crearBotones();
-    this.tarjetaDemanda = this.sim.demanda ? this.crearTarjetaDemanda() : null;
     this.crearTextos();
     this.crearRadar();
     this.crearAlertas();
@@ -289,44 +287,6 @@ export class HUDJuego extends Phaser.Scene {
     this.radarActualPos = null;
   }
 
-  crearTarjetaDemanda() {
-    boton(this, 137, 345, 258, 49, '', () => this.scene.get('Planta').abrirMarkov(), {
-      color: 0x283759, hover: 0x4a497a, borde: PALETA.demanda[2]
-    });
-    const titulo = texto(this, 20, 325, 'Demanda del silo', { color: hex(PALETA.textoSuave), fontSize: '11px' });
-    const estado = texto(this, 20, 341, '', { fontFamily: FUENTE_TECNICA, fontSize: '17px', fontStyle: 'bold' });
-    texto(this, 252, 325, 'Abrir · M', { color: hex(PALETA.textoSuave), fontSize: '10px' }).setOrigin(1, 0);
-    return { titulo, estado, gotas: this.add.graphics(), paso: null };
-  }
-
-  actualizarDemanda() {
-    const tarjeta = this.tarjetaDemanda;
-    if (!tarjeta) return;
-    const { estado, pasos } = this.sim.demanda;
-    const paso = pasos.at(-1);
-    if (tarjeta.paso === paso) return;
-    tarjeta.paso = paso;
-    const lotes = paso?.lotes ?? 0;
-    const color = PALETA.demanda[estado];
-    tarjeta.estado.setColor(hex(color)).setText(
-      paso ? `${DEMANDA.estados[estado]}  ·  +${lotes} ${lotes === 1 ? 'lote' : 'lotes'}` : `${DEMANDA.estados[estado]}  ·  inicio`
-    );
-    tarjeta.titulo.setText(paso ? 'Demanda del silo' : `Demanda del silo · paso cada ${DEMANDA.periodo} s`);
-    const g = tarjeta.gotas;
-    this.tweens.killTweensOf(g);
-    g.clear().setAlpha(1);
-    for (let i = 0; i < 2; i++) {
-      const x = 225 + i * 19;
-      g.fillStyle(i < lotes ? color : PALETA.panelBorde);
-      g.fillTriangle(x, 342, x - 5, 350, x + 5, 350);
-      g.fillCircle(x, 350, 5);
-    }
-    if (lotes && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      g.setAlpha(0.35);
-      this.tweens.add({ targets: g, alpha: 1, duration: 360 });
-    }
-  }
-
   crearAlertas() {
     this.alertasGrafico = this.add.graphics();
     this.alertasTextos = [];
@@ -440,7 +400,6 @@ export class HUDJuego extends Phaser.Scene {
 
     this.actualizarRadar(inicial);
     this.actualizarAlertas();
-    this.actualizarDemanda();
   }
 
   actualizarReloj() {

@@ -5,7 +5,7 @@ Guía para el equipo y para la sustentación. Complementa
 `docs/VIDEO.md` (video publicado y capítulos).
 
 - **Juego local:** `http://localhost:5180/` (o `http://172.31.188.192:5180/`)
-- **Juego publicado:** https://dairycraft-2-5d.vercel.app/
+- **Juego publicado:** https://dairycraft-automatas-petri.vercel.app/
 - **Hoja de arte:** `http://localhost:5181/hoja-arte.html`
 - **Repositorio:** https://github.com/Danie041006/dairycraft-2.5d
 - **Guía CIP/Petri:** `docs/GUIA_CIP_PETRI.md`
@@ -264,7 +264,7 @@ con JFLAP/PIPE2:
 | `PROMPTS.md` con los 17 prompts | Listo |
 | Video de 4 min (HUD, CIP, supervisor, deadlock) | Listo: `docs/video-tutorial.mp4` (3:58, voz y subtítulos) |
 | Informe con tablas 5.2/5.9 y postmortem | Listo: tablas JFLAP/PIPE2, fps y celular; Pendiente: playtest |
-| URL pública Vercel | Listo: `https://dairycraft-2-5d.vercel.app/` |
+| URL pública Vercel | Listo: `https://dairycraft-automatas-petri.vercel.app/` |
 | fps, prueba táctil y playtest | Listo: fps (60) y táctil en celular (no se contó con tableta); Pendiente: playtest |
 | Sustentación de 15 min | Pendiente ensayar con este tutorial |
 
@@ -284,7 +284,7 @@ npm run modelos   # regenera .jff y .pnml
 ```
 
 - Juego local: `http://localhost:5180/`
-- Juego publicado: `https://dairycraft-2-5d.vercel.app/`
+- Juego publicado: `https://dairycraft-automatas-petri.vercel.app/`
 - GitHub: `https://github.com/Danie041006/dairycraft-2.5d`
 - Guía CIP/Petri: `docs/GUIA_CIP_PETRI.md`
 - GDD: `docs/GDD.md`

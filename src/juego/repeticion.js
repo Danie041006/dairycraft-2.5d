@@ -1,5 +1,4 @@
 import { analizarRiesgo, copiarMarcado, HORIZONTE_RADAR, NOMBRES_DISPARO } from './riesgo.js';
-import { DEMANDA } from './demandaLeche.js';
 
 const NOMBRES_FOTOGRAMA = {
   inicio: 'Inicio del turno',
@@ -11,10 +10,6 @@ const NOMBRES_FOTOGRAMA = {
 };
 
 export function describirFotograma(foto) {
-  if (foto.pasoDemanda) {
-    const { hacia, lotes } = foto.pasoDemanda;
-    return `Demanda ${DEMANDA.estados[hacia]} · +${lotes} ${lotes === 1 ? 'lote' : 'lotes'}`;
-  }
   let titulo = NOMBRES_DISPARO[foto.transicion] ?? NOMBRES_FOTOGRAMA[foto.tipo];
   if (foto.tipo === 'fallo') titulo = foto.evento === 'contaminacion' ? 'Contaminación' : 'Pérdida de temperatura';
   if (foto.tipo === 'fin') titulo = foto.motivo === 'deadlock' ? 'Interbloqueo confirmado' : 'Fin del turno';

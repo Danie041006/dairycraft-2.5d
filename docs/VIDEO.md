@@ -12,7 +12,7 @@ simulador, a la derecha el capítulo, el marcado en vivo y los badges de
 - **Ver en GitHub:** https://github.com/Danie041006/dairycraft-2.5d/blob/main/docs/video-tutorial.mp4
 - **Descarga directa (release):** https://github.com/Danie041006/dairycraft-2.5d/releases/download/v1.1.0/video-tutorial.mp4
 - **Descarga desde el repositorio:** https://raw.githubusercontent.com/Danie041006/dairycraft-2.5d/main/docs/video-tutorial.mp4
-- **Juego publicado:** https://dairycraft-2-5d.vercel.app/
+- **Juego publicado:** https://dairycraft-automatas-petri.vercel.app/
 - **Guía escrita:** [`docs/TUTORIAL.md`](TUTORIAL.md) y
   [`docs/GUIA_CIP_PETRI.md`](GUIA_CIP_PETRI.md)
 

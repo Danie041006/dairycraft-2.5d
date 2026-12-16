@@ -26,7 +26,7 @@ const CONTROLES = [
   [['Clic / toque'], 'Abrir el autómata de un tanque'],
   [['P'], 'Pausar o reanudar'],
   [['R'], 'Ver la red de Petri en vivo'],
-  [['I', 'M'], 'Inspector / Demanda Markov'],
+  [['I'], 'Inspector de la red de Petri'],
   [['1', '2', '4'], 'Cambiar la velocidad'],
   [['V'], 'Alternar vista 3D / 2D'],
   [['Esc'], 'Cerrar panel'],
@@ -110,7 +110,7 @@ export class Titulo extends Phaser.Scene {
   crearMarca() {
     const g = this.add.graphics();
     const yChip = 34;
-    const etiqueta = texto(this, MARGEN + 23, yChip + 11, 'AUTÓMATAS · PETRI · MARKOV', {
+    const etiqueta = texto(this, MARGEN + 23, yChip + 11, 'AUTÓMATAS · REDES DE PETRI', {
       color: hex(PALETA.frio), fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', letterSpacing: 0.8
     }).setOrigin(0, 0.5);
     const chip = puntosBisel(MARGEN, yChip, etiqueta.width + 35, 22, 6);
@@ -204,23 +204,20 @@ export class Titulo extends Phaser.Scene {
   }
 
   crearPie() {
-    const iniciarMarkov = () => this.scene.start('Planta', { modoMarkov: true });
-    boton(this, MARGEN + 118, 478, 236, 42, '▶  Turno Markov', iniciarMarkov, {
-      color: 0x5d4199, hover: 0x8664c6, borde: PALETA.demanda[2],
-      textoColor: 0xf3eaff, fontSize: '21px', principal: true
-    });
-    boton(this, 428, 478, 128, 34, 'Turno clásico', () => this.scene.start('Planta'), {
-      color: PALETA.panel, borde: PALETA.metal, fontSize: '14px'
+    const iniciar = () => this.scene.start('Planta');
+    boton(this, MARGEN + 118, 478, 236, 42, '▶  Iniciar turno', iniciar, {
+      color: PALETA.operacion, hover: 0x38b86c, borde: 0x9be3c0,
+      textoColor: PALETA.leche, fontSize: '21px', principal: true
     });
     this.input.keyboard?.once('keydown-ENTER', () => {
       sonido.asegurar();
       sonido.clic();
-      iniciarMarkov();
+      iniciar();
     });
 
     const g = this.add.graphics();
     tecla(this, g, MARGEN + 253, 478, 'Enter');
-    boton(this, 694, 478, 156, 34, 'Mesa de Tokens', () => this.scene.start('MesaTokens'), {
+    boton(this, 500, 478, 180, 34, 'Mesa de Tokens', () => this.scene.start('MesaTokens'), {
       color: PALETA.panel, hover: PALETA.panelBorde, borde: ORO, fontSize: '15px'
     });
     const gestos = obtenerGestos(this.game);
